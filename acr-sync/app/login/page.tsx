@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,24 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingSetup, setCheckingSetup] = useState(true);
+
+  useEffect(() => {
+    // Check if system is initialized
+    fetch("/api/setup/status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.isSetup) {
+          router.replace("/setup");
+        } else {
+          setCheckingSetup(false);
+        }
+      })
+      .catch(() => {
+        // If API fails, show login anyway
+        setCheckingSetup(false);
+      });
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +59,14 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (checkingSetup) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">

@@ -3,6 +3,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET() {
   try {
+    // Check if Supabase is configured
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl || supabaseUrl === "your_supabase_url") {
+      return NextResponse.json({ isSetup: false });
+    }
+
     const supabase = createAdminClient();
     const { count, error } = await supabase
       .from("user_profiles")
@@ -10,18 +16,13 @@ export async function GET() {
       .eq("role", "admin");
 
     if (error) {
-      return NextResponse.json(
-        { error: "Failed to check setup status" },
-        { status: 500 }
-      );
+      // If we can't connect, system is not set up
+      return NextResponse.json({ isSetup: false });
     }
 
     return NextResponse.json({ isSetup: (count ?? 0) > 0 });
   } catch (error) {
-    console.error("Setup status error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    // If anything fails, system is not set up
+    return NextResponse.json({ isSetup: false });
   }
 }

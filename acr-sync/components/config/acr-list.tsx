@@ -39,7 +39,7 @@ export function AcrList() {
       const res = await fetch("/api/config/acrs");
       if (!res.ok) throw new Error("Failed to fetch ACRs");
       const data = await res.json();
-      setAcrs(data.acrs || []);
+      setAcrs(data.registries || data.acrs || []);
     } catch {
       toast.error("获取 ACR 列表失败");
     } finally {

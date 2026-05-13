@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, TestTube } from "lucide-react";
 import { githubConfigSchema } from "@/lib/validators";
 import type { z } from "zod";
 
@@ -15,6 +15,7 @@ type GithubConfigForm = z.input<typeof githubConfigSchema>;
 
 export function GithubForm() {
   const [loading, setLoading] = useState(true);
+  const [testing, setTesting] = useState(false);
 
   const form = useForm<GithubConfigForm>({
     resolver: zodResolver(githubConfigSchema) as any,
@@ -65,6 +66,25 @@ export function GithubForm() {
       toast.success("GitHub 配置保存成功");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "保存失败");
+    }
+  };
+
+  const handleTest = async () => {
+    setTesting(true);
+    try {
+      const res = await fetch("/api/config/github/test", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(`连接测试成功: ${data.message}`);
+      } else {
+        toast.error(`连接测试失败: ${data.error || data.message || "未知错误"}`);
+      }
+    } catch {
+      toast.error("连接测试失败");
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -151,23 +171,43 @@ export function GithubForm() {
         )}
       </div>
 
-      <Button
-        type="submit"
-        className="bg-green-600 hover:bg-green-700"
-        disabled={form.formState.isSubmitting}
-      >
-        {form.formState.isSubmitting ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            保存中...
-          </>
-        ) : (
-          <>
-            <Save />
-            保存配置
-          </>
-        )}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          className="bg-green-600 hover:bg-green-700"
+          disabled={form.formState.isSubmitting}
+        >
+          {form.formState.isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              保存中...
+            </>
+          ) : (
+            <>
+              <Save />
+              保存配置
+            </>
+          )}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleTest}
+          disabled={testing}
+        >
+          {testing ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              测试中...
+            </>
+          ) : (
+            <>
+              <TestTube />
+              测试连接
+            </>
+          )}
+        </Button>
+      </div>
     </form>
   );
 }

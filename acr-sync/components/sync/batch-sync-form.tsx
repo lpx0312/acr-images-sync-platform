@@ -38,6 +38,7 @@ export function BatchSyncForm({
       images: "",
       acr_registry_id: undefined as unknown as number,
     },
+    mode: "onChange",
   });
 
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,15 +143,15 @@ export function BatchSyncForm({
           name="acr_registry_id"
           render={({ field }) => (
             <Select
-              value={field.value ?? null}
-              onValueChange={field.onChange}
+              value={field.value != null ? String(field.value) : undefined}
+              onValueChange={(val) => field.onChange(val != null ? Number(val) : undefined)}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="选择 ACR" />
               </SelectTrigger>
               <SelectContent>
                 {acrRegistries.map((acr) => (
-                  <SelectItem key={acr.id} value={acr.id}>
+                  <SelectItem key={acr.id} value={String(acr.id)}>
                     {acr.name}
                   </SelectItem>
                 ))}

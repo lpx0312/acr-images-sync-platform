@@ -35,7 +35,7 @@ export default function SyncPage() {
       if (!response.ok) throw new Error("Failed to fetch ACR registries");
       const data = await response.json();
       setAcrRegistries(
-        (data.acrs || []).map((r: { id: number; name: string }) => ({
+        (data.registries || data.acrs || []).map((r: { id: number; name: string }) => ({
           id: r.id,
           name: r.name,
         }))

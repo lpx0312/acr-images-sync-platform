@@ -42,35 +42,55 @@ export async function POST(request: Request) {
 
     // Create Supabase Auth user
     const email = `${admin.username}@acr-sync.local`;
-    const { data: authUser, error: authError } =
-      await supabase.auth.admin.createUser({
-        email,
-        password: admin.password,
-        email_confirm: true,
-      });
 
-    if (authError || !authUser.user) {
-      console.error("Failed to create auth user:", authError);
-      return NextResponse.json(
-        { error: "Failed to create admin user" },
-        { status: 500 }
-      );
+    // Check if auth user already exists (from previous failed attempt)
+    const { data: existingUsers } = await supabase.auth.admin.listUsers();
+    const existingUser = existingUsers?.users?.find((u) => u.email === email);
+
+    let authUserId: string;
+
+    if (existingUser) {
+      // Reuse existing auth user
+      authUserId = existingUser.id;
+      // Update password
+      await supabase.auth.admin.updateUserById(authUserId, {
+        password: admin.password,
+      });
+    } else {
+      const { data: authUser, error: authError } =
+        await supabase.auth.admin.createUser({
+          email,
+          password: admin.password,
+          email_confirm: true,
+        });
+
+      if (authError || !authUser.user) {
+        console.error("Failed to create auth user:", JSON.stringify(authError));
+        return NextResponse.json(
+          { error: `Failed to create admin user: ${authError?.message || "unknown error"}` },
+          { status: 500 }
+        );
+      }
+
+      authUserId = authUser.user.id;
     }
 
     // Create user_profiles record
     const { error: profileError } = await supabase
       .from("user_profiles")
       .insert({
-        id: authUser.user.id,
+        id: authUserId,
         username: admin.username,
         role: "admin",
         status: "active",
       });
 
     if (profileError) {
-      console.error("Failed to create user profile:", profileError);
-      // Cleanup: delete the auth user if profile creation fails
-      await supabase.auth.admin.deleteUser(authUser.user.id);
+      console.error("Failed to create user profile:", JSON.stringify(profileError));
+      // Cleanup: delete the auth user if profile creation fails (only if we created it)
+      if (!existingUser) {
+        await supabase.auth.admin.deleteUser(authUserId);
+      }
       return NextResponse.json(
         { error: "Failed to create user profile" },
         { status: 500 }
@@ -150,7 +170,7 @@ export async function POST(request: Request) {
 
     // Insert login log
     const { error: logError } = await supabase.from("login_logs").insert({
-      user_id: authUser.user.id,
+      user_id: authUserId,
       username: admin.username,
       status: "success",
       message: "Initial setup completed",

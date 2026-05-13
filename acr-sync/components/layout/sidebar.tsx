@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   ArrowLeftRight,
   Container,
-  Github,
+  GitBranch,
   Settings,
   Users,
 } from "lucide-react";
@@ -25,7 +25,7 @@ const navItems = [
   {
     title: "GitHub Actions",
     href: "/github",
-    icon: Github,
+    icon: GitBranch,
   },
   {
     title: "系统配置",

@@ -11,13 +11,13 @@ import { Loader2, Save } from "lucide-react";
 import { systemConfigSchema } from "@/lib/validators";
 import type { z } from "zod";
 
-type SystemConfigForm = z.infer<typeof systemConfigSchema>;
+type SystemConfigForm = z.input<typeof systemConfigSchema>;
 
 export function SystemForm() {
   const [loading, setLoading] = useState(true);
 
   const form = useForm<SystemConfigForm>({
-    resolver: zodResolver(systemConfigSchema),
+    resolver: zodResolver(systemConfigSchema) as any,
     defaultValues: {
       workflow_file: "",
       max_concurrent: 3,
